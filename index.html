@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Абстрактний арт і сейф</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення шрифтів Inter та JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Базові налаштування теми та шрифтів */
+        body {
+            background-color: #121212;
+            color: #e4e6eb;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-mono-accent {
+            font-family: 'JetBrains Mono', Consolas, monospace;
+        }
+
+        /* Контейнер для полотна та відео з чіткими пропорціями */
+        .stage-container {
+            background-color: #0b0b0e;
+            border: 2px solid #2b2b36;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+            aspect-ratio: 880 / 480;
+        }
+
+        /* Стилізація панелі сейфа */
+        .safe-panel {
+            background-color: #18181f;
+            border: 2px solid #3a3d4c;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Плавне світіння для активного вводу */
+        .safe-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.45);
+            border-color: #00f5d4;
+        }
+
+        /* Прихований стандартний input file */
+        #videoFileInput {
+            display: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center px-3 py-6 sm:px-6">
+
+    <!-- Головний контейнер додатку -->
+    <main class="w-full max-w-[920px] flex flex-col items-center gap-4">
+
+        <!-- Заголовок -->
+        <header class="w-full flex flex-col sm:flex-row items-center justify-between gap-2 px-1">
+            <h1 class="font-mono-accent text-lg sm:text-xl font-bold tracking-wide text-white flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_8px_#00f5d4]"></span>
+                Абстрактний арт і сейф
+            </h1>
+            <span id="fileBadge" class="font-mono-accent text-xs px-3 py-1 rounded-full bg-[#18181f] border border-[#2b2b36] text-[#9aa0b0] truncate max-w-full">
+                Джерело відео: YouTube (або вибери файл)
+            </span>
+        </header>
+
+        <!-- Сцена: Полотно абстрактного арту або відеоплеєр -->
+        <section class="stage-container relative w-full rounded-2xl overflow-hidden flex items-center justify-center">
+            <!-- Інтерактивне полотно для абстрактного мистецтва -->
+            <canvas id="artCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Контейнер для локального HTML5 відео -->
+            <div id="localVideoWrapper" class="hidden w-full h-full bg-black relative">
+                <video id="localVideo" class="w-full h-full object-contain" controls loop playsinline></video>
+            </div>
+
+            <!-- Контейнер для вбудованого відео YouTube -->
+            <div id="youtubeWrapper" class="hidden w-full h-full bg-black flex flex-col">
+                <iframe
+                    id="youtubeFrame"
+                    class="w-full flex-1 border-0"
+                    src=""
+                    title="Gotham Chess Edit"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen>
+                </iframe>
+                <div class="bg-[#18181f] border-t border-[#2b2b36] px-4 py-2 text-center">
+                    <p class="font-mono-accent text-xs text-[#d1f7ff]">
+                        💡 Порада: натисни <span class="text-[#00f5d4] font-semibold">«Завантажити своє відео (.mp4/.webm)»</span> нижче, щоб відтворити свій скачаний файл напряму без інтернету.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Панель керування полотном та завантаженням файлу -->
+        <section class="w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
+            <button
+                id="newArtBtn"
+                type="button"
+                class="font-mono-accent text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl bg-[#1f2430] hover:bg-[#323a4d] active:scale-[0.98] text-[#f2f4f8] border border-[#323a4d] transition cursor-pointer shadow-md"
+            >
+                Новий абстрактний арт
+            </button>
+
+            <button
+                id="restoreArtBtn"
+                type="button"
+                class="font-mono-accent text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl bg-[#19191f] hover:bg-[#292933] active:scale-[0.98] text-[#b8bcc8] hover:text-white border border-[#2b2b36] transition cursor-pointer shadow-md"
+            >
+                Повернути арт
+            </button>
+
+            <!-- Вибір локального відеофайлу -->
+            <input type="file" id="videoFileInput" accept="video/mp4,video/webm,video/ogg,video/*">
+            <label
+                for="videoFileInput"
+                class="font-mono-accent text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl bg-[#161922] hover:bg-[#23293a] active:scale-[0.98] text-[#00f5d4] border border-[#00f5d4]/40 transition cursor-pointer shadow-md inline-flex items-center gap-2"
+            >
+                <span>Завантажити своє відео (.mp4/.webm)</span>
+            </label>
+        </section>
+
+        <!-- Панель кодового сейфа -->
+        <section class="safe-panel w-full sm:w-auto rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 mt-1">
+            <label for="codeInput" class="font-mono-accent text-xs sm:text-sm font-bold tracking-wider text-[#e4e6eb] text-center sm:text-left whitespace-nowrap">
+                СЕЙФ // ВВЕДІТЬ КОД:
+            </label>
+
+            <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                <input
+                    id="codeInput"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="••••••••"
+                    class="safe-input font-mono-accent text-sm sm:text-base font-bold w-full sm:w-48 px-3.5 py-2 rounded-xl bg-[#0d0d11] text-white border border-[#2b2b36] transition"
+                >
+
+                <button
+                    id="unlockBtn"
+                    type="button"
+                    class="font-mono-accent text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl bg-[#283593] hover:bg-[#3949ab] active:scale-[0.98] text-white transition cursor-pointer shadow-lg whitespace-nowrap"
+                >
+                    ВІДКРИТИ
+                </button>
+            </div>
+        </section>
+
+        <!-- Рядок статусу -->
+        <footer class="w-full text-center px-2 pt-1">
+            <p id="statusLabel" class="font-mono-accent text-xs sm:text-sm text-[#9aa0b0] transition-colors">
+                Сейф заблоковано
+            </p>
+        </footer>
+
+    </main>
+
+    <script>
+        // --- Посилання на елементи DOM ---
+        const canvas = document.getElementById('artCanvas');
+        const ctx = canvas.getContext('2d');
+        const localVideoWrapper = document.getElementById('localVideoWrapper');
+        const localVideo = document.getElementById('localVideo');
+        const youtubeWrapper = document.getElementById('youtubeWrapper');
+        const youtubeFrame = document.getElementById('youtubeFrame');
+        const newArtBtn = document.getElementById('newArtBtn');
+        const restoreArtBtn = document.getElementById('restoreArtBtn');
+        const videoFileInput = document.getElementById('videoFileInput');
+        const codeInput = document.getElementById('codeInput');
+        const unlockBtn = document.getElementById('unlockBtn');
+        const statusLabel = document.getElementById('statusLabel');
+        const fileBadge = document.getElementById('fileBadge');
+
+        // --- Константи та стан додатку ---
+        const SECRET_CODE = 'бриліант';
+        const YOUTUBE_EMBED_URL = 'https://www.youtube.com/embed/mFVHFMKmmKg?autoplay=1&rel=0';
+        const NEON_PALETTE = [
+            '#ff2a6d',
+            '#05d9e8',
+            '#d1f7ff',
+            '#7700ff',
+            '#ff9e00',
+            '#00f5d4',
+            '#f15bb5',
+            '#fee440',
+            '#3a86ff',
+            '#fb5607'
+        ];
+
+        let selectedVideoUrl = null;
+        let selectedVideoName = null;
+        let isVideoMode = false;
+
+        // Допоміжна функція випадкового цілого числа в діапазоні [min, max]
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Випадковий колір з неонової палітри
+        function randomNeonColor() {
+            return NEON_PALETTE[Math.floor(Math.random() * NEON_PALETTE.length)];
+        }
+
+        // Оновлення рядка статусу
+        function setStatus(text, colorHex) {
+            statusLabel.textContent = text;
+            statusLabel.style.color = colorHex;
+        }
+
+        // Налаштування внутрішньої роздільної здатності полотна відповідно до контейнера
+        function resizeCanvasToDisplaySize() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const targetW = Math.max(320, Math.round(rect.width * dpr));
+            const targetH = Math.max(180, Math.round(rect.height * dpr));
+
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
+        }
+
+        // Зупинка будь-якого відео (локального або YouTube)
+        function stopAllVideo() {
+            isVideoMode = false;
+            try {
+                localVideo.pause();
+                localVideo.currentTime = 0;
+            } catch (err) {
+                // Ігноруємо помилку, якщо відео ще не завантажене
+            }
+            youtubeFrame.src = '';
+            localVideoWrapper.classList.add('hidden');
+            youtubeWrapper.classList.add('hidden');
+            canvas.classList.remove('hidden');
+        }
+
+        // Генерація випадкового абстрактного мистецтва на Canvas
+        function drawAbstractArt() {
+            stopAllVideo();
+            resizeCanvasToDisplaySize();
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const scale = w / 880; // Масштаб для збереження балансу на різних екранах
+
+            // 1. Темний градієнтний фон (смугами, як у вихідній версії)
+            const bgSteps = 12;
+            const stepH = h / bgSteps;
+            for (let i = 0; i < bgSteps; i++) {
+                const shade = randInt(10, 32);
+                const blue = Math.min(255, shade + 12);
+                ctx.fillStyle = `rgb(${shade}, ${shade}, ${blue})`;
+                ctx.fillRect(0, Math.floor(i * stepH), w, Math.ceil(stepH) + 1);
+            }
+
+            // 2. Світні контури кіл
+            for (let i = 0; i < 18; i++) {
+                const cx = randInt(-80 * scale, w + 80 * scale);
+                const cy = randInt(-80 * scale, h + 80 * scale);
+                const r = randInt(25 * scale, 130 * scale);
+                const col = randomNeonColor();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, Math.max(4, r), 0, Math.PI * 2);
+                ctx.strokeStyle = col;
+                ctx.lineWidth = randInt(2, 6) * scale;
+                ctx.shadowColor = col;
+                ctx.shadowBlur = 12 * scale;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. Випадкові плавні криві та багатокутники
+            for (let i = 0; i < 26; i++) {
+                const pointCount = randInt(3, 6);
+                const points = [];
+                for (let p = 0; p < pointCount; p++) {
+                    points.push({
+                        x: randInt(20 * scale, w - 20 * scale),
+                        y: randInt(20 * scale, h - 20 * scale)
+                    });
+                }
+
+                const col = randomNeonColor();
+                ctx.save();
+                ctx.strokeStyle = col;
+                ctx.lineWidth = randInt(2, 5) * scale;
+                ctx.shadowColor = col;
+                ctx.shadowBlur = 8 * scale;
+                ctx.beginPath();
+
+                if (Math.random() > 0.5) {
+                    // Багатокутник
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let p = 1; p < points.length; p++) {
+                        ctx.lineTo(points[p].x, points[p].y);
+                    }
+                    ctx.closePath();
+                } else {
+                    // Плавна крива
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let p = 1; p < points.length - 1; p++) {
+                        const midX = (points[p].x + points[p + 1].x) / 2;
+                        const midY = (points[p].y + points[p + 1].y) / 2;
+                        ctx.quadraticCurveTo(points[p].x, points[p].y, midX, midY);
+                    }
+                    const last = points[points.length - 1];
+                    ctx.lineTo(last.x, last.y);
+                }
+
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. Невеликі неонові квадрати
+            for (let i = 0; i < 65; i++) {
+                const cx = randInt(30 * scale, w - 30 * scale);
+                const cy = randInt(30 * scale, h - 30 * scale);
+                const sz = randInt(6 * scale, 24 * scale);
+                const col = randomNeonColor();
+
+                ctx.save();
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 2 * scale;
+                ctx.strokeRect(cx - sz, cy - sz, sz * 2, sz * 2);
+                ctx.restore();
+            }
+
+            setStatus('Абстрактний арт згенеровано. Введіть код у сейф внизу.', '#9aa0b0');
+        }
+
+        // Відтворення відео після правильного коду
+        function startVideo() {
+            isVideoMode = true;
+            canvas.classList.add('hidden');
+
+            if (selectedVideoUrl) {
+                youtubeFrame.src = '';
+                youtubeWrapper.classList.add('hidden');
+                localVideoWrapper.classList.remove('hidden');
+
+                if (localVideo.src !== selectedVideoUrl) {
+                    localVideo.src = selectedVideoUrl;
+                }
+                localVideo.muted = false;
+                localVideo.play().catch(() => {
+                    // Якщо браузер заблокував автозапуск зі звуком, користувач може натиснути Play
+                });
+                setStatus(`КОД ПРИЙНЯТО: БРИЛІАНТ // Відтворення відео: ${selectedVideoName}`, '#00f5d4');
+            } else {
+                localVideo.pause();
+                localVideoWrapper.classList.add('hidden');
+                youtubeWrapper.classList.remove('hidden');
+                youtubeFrame.src = YOUTUBE_EMBED_URL;
+                setStatus('КОД ПРИЙНЯТО: БРИЛІАНТ // Відтворення відео', '#00f5d4');
+            }
+        }
+
+        // Перевірка секретного коду
+        function checkCode() {
+            const entered = codeInput.value.trim().toLowerCase();
+            if (entered === SECRET_CODE) {
+                codeInput.value = '';
+                startVideo();
+            } else {
+                setStatus('Невірний код. Спробуйте ще раз.', '#ff4d6d');
+                codeInput.focus();
+                codeInput.select();
+            }
+        }
+
+        // Обробка вибору локального відеофайлу
+        videoFileInput.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            // Звільняємо попередній URL, якщо був
+            if (selectedVideoUrl) {
+                URL.revokeObjectURL(selectedVideoUrl);
+            }
+
+            selectedVideoUrl = URL.createObjectURL(file);
+            selectedVideoName = file.name;
+            fileBadge.textContent = `Файл: ${file.name}`;
+            fileBadge.classList.remove('text-[#9aa0b0]');
+            fileBadge.classList.add('text-[#00f5d4]', 'border-[#00f5d4]/40');
+
+            // Якщо сейф уже відкритий — одразу перемикаємо на локальний файл
+            if (isVideoMode) {
+                startVideo();
+            } else {
+                setStatus(`Відеофайл «${file.name}» готовий. Введіть код у сейф.`, '#00f5d4');
+            }
+        });
+
+        // Події кнопок та клавіатури
+        newArtBtn.addEventListener('click', drawAbstractArt);
+        restoreArtBtn.addEventListener('click', drawAbstractArt);
+        unlockBtn.addEventListener('click', checkCode);
+        codeInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                checkCode();
+            }
+        });
+
+        // Адаптивне перемалювання при зміні розміру вікна
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            if (isVideoMode) return;
+  clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(drawAbstractArt, 120);
+        });
+
+        // Початкова генерація при завантаженні сторінки
+        window.addEventListener('load', () => {
+            drawAbstractArt();
+            setStatus('Сейф заблоковано', '#9aa0b0');
+        });
+    </script>
+</body>
+</html>
